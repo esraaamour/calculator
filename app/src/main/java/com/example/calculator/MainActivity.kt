@@ -6,109 +6,101 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import java.math.BigDecimal
 import java.math.MathContext
-import kotlin.text.format
 
+// Esraa Amour - Calculator App
 class MainActivity : ComponentActivity() {
 
-    private lateinit var preText: TextView
-    private lateinit var resultText: TextView
+    private lateinit var preText: TextView      // Shows the previous operation
+    private lateinit var resultText: TextView   // Shows the current number or result
 
-    private var input = ""
-    private var firstNumber: BigDecimal? = null
-    private var operator: String? = null
-    private var isNewInput = false
+    private var input = ""                        // Number currently displayed
+    private var firstNumber: BigDecimal? = null   // First operand of the operation
+    private var operator: String? = null          // Selected operator
+    private var isNewInput = false                // True if the next digit starts a new number
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Esraa Amour - Calculator App
+        preText = findViewById(R.id.textView_prev)
+        resultText = findViewById(R.id.textView_results)
 
-        preText= findViewById<TextView>(R.id.textView_prev)
-        resultText = findViewById<TextView>(R.id.textView_results)
-
-        var numberButtons = listOf(
-            R.id.zero_btn,R.id.numOne_btn,R.id.numberTwo_btn,
-            R.id.numberThree_btn,R.id.numberFour_btn,R.id.numberFive_btn,
-            R.id.numberSix_btn,R.id.numberSeven_btn,R.id.numberEight_btn,
+        // Number buttons
+        val numberButtons = listOf(
+            R.id.zero_btn, R.id.numOne_btn, R.id.numberTwo_btn,
+            R.id.numberThree_btn, R.id.numberFour_btn, R.id.numberFive_btn,
+            R.id.numberSix_btn, R.id.numberSeven_btn, R.id.numberEight_btn,
             R.id.numberNine_btn
         )
 
-        for(number in numberButtons){
-            val button = findViewById<Button>(number)
-            button.setOnClickListener {
-                appendDigit(button.text.toString())
-            }
-            val operatorButtons = listOf(
-                R.id.addition_btn, R.id.subtraction_btn,
-                R.id.multiplication_btn, R.id.division_btn
-            )
-
-            for (id in operatorButtons) {
-                val button = findViewById<Button>(id)
-                button.setOnClickListener { chooseOperator(button.text.toString()) }
-            }
-
-            findViewById<Button>(R.id.dot_btn).setOnClickListener { appendDot() }
-            findViewById<Button>(R.id.equals_btn).setOnClickListener { showResult() }
-            findViewById<Button>(R.id.delete_btn).setOnClickListener { deleteLast() }
-            findViewById<Button>(R.id.clear_btn).setOnClickListener { clearAll() }
-
-
-
-
+        for (id in numberButtons) {
+            val button = findViewById<Button>(id)
+            button.setOnClickListener { appendDigit(button.text.toString()) }
         }
 
+        // Operator buttons
+        val operatorButtons = listOf(
+            R.id.addition_btn, R.id.subtraction_btn,
+            R.id.multiplication_btn, R.id.division_btn
+        )
 
+        for (id in operatorButtons) {
+            val button = findViewById<Button>(id)
+            button.setOnClickListener { chooseOperator(button.text.toString()) }
+        }
 
+        // Other buttons
+        findViewById<Button>(R.id.dot_btn).setOnClickListener { appendDot() }
+        findViewById<Button>(R.id.equals_btn).setOnClickListener { showResult() }
+        findViewById<Button>(R.id.delete_btn).setOnClickListener { deleteLast() }
+        findViewById<Button>(R.id.clear_btn).setOnClickListener { clearAll() }
+    }
 
-
-
-}
-    private fun startNewInputNeeded(){
-        if(isNewInput){
+    // Clears the old number before typing a new one
+    private fun startNewInputNeeded() {
+        if (isNewInput) {
             input = ""
             isNewInput = false
-            if(operator == null) preText.text = ""
+            if (operator == null) preText.text = ""
         }
     }
 
-
-    private fun appendDigit(digit: String){
+    // Adds a digit and replaces a leading zero
+    private fun appendDigit(digit: String) {
         startNewInputNeeded()
         input = if (input == "0") digit else input + digit
         resultText.text = input
     }
 
-    private fun appendDot(){
+    // Adds a decimal point, only once per number
+    private fun appendDot() {
         startNewInputNeeded()
-        if("." !in input){
+        if ("." !in input) {
             input = if (input.isEmpty()) "0." else "$input."
             resultText.text = input
         }
     }
 
-    private fun chooseOperator(newOperator:String){
+    // Saves the operator and calculates chained operations
+    private fun chooseOperator(newOperator: String) {
         val number = input.toBigDecimalOrNull()
 
-        if(firstNumber == null) {
+        if (firstNumber == null) {
             firstNumber = number ?: return
-        }else if(!isNewInput && number != null){
-                val result = calculate(number)?:return
-                firstNumber = result
-                input = format(result)
-                firstNumber = result
-                input.format(result)
-                resultText.text = input
+        } else if (!isNewInput && number != null) {
+            val result = calculate(number) ?: return
+            firstNumber = result
+            input = format(result)
+            resultText.text = input
+        }
 
-            }
+        operator = newOperator
+        isNewInput = true
+        preText.text = "${format(firstNumber!!)} $newOperator"
+    }
 
-            operator = newOperator
-            isNewInput = true
-            preText.text= " ${format(firstNumber!!)} $newOperator"
-        } // End chooseOperator fun
-
-    private fun showResult(){
+    // Calculates and displays the final result
+    private fun showResult() {
         val first = firstNumber ?: return
         val second = input.toBigDecimalOrNull() ?: return
         if (isNewInput) return
@@ -123,57 +115,49 @@ class MainActivity : ComponentActivity() {
         firstNumber = null
         operator = null
         isNewInput = true
-    } // End showResult fun
+    }
 
-    private fun calculate(second: BigDecimal): BigDecimal?{
-        val first = firstNumber?: return null
+    // Performs the math and handles division by zero
+    private fun calculate(second: BigDecimal): BigDecimal? {
+        val first = firstNumber ?: return null
         val context = MathContext.DECIMAL64
 
-        if(operator == "/" && second.signum() == 0){
+        if (operator == "/" && second.signum() == 0) {
             clearAll()
             input = "Error"
             resultText.text = input
             isNewInput = true
             return null
+        }
 
-        } // End of if statement
-
-        return when(operator){
+        return when (operator) {
             "+" -> first.add(second, context)
-            "-" -> first.subtract(second , context)
-            "*" -> first.multiply(second,context)
+            "-" -> first.subtract(second, context)
+            "*" -> first.multiply(second, context)
             "/" -> first.divide(second, context)
             else -> null
         }
     }
 
+    // Removes trailing zeros and scientific notation
+    private fun format(number: BigDecimal): String =
+        number.stripTrailingZeros().toPlainString()
 
-    private fun format(number: BigDecimal):String =
-            number.stripTrailingZeros().toPlainString()
-
-    private fun deleteLast(){
-        input = if(isNewInput) "" else input.dropLast(1)
+    // Deletes the last digit, or the whole result
+    private fun deleteLast() {
+        input = if (isNewInput) "" else input.dropLast(1)
         isNewInput = false
-        if(operator == null && input.isEmpty()) preText.text = ""
+        if (operator == null && input.isEmpty()) preText.text = ""
         resultText.text = input
-    } // deleteLast fun
+    }
 
-    private fun clearAll(){
+    // Resets the calculator
+    private fun clearAll() {
         input = ""
         firstNumber = null
         operator = null
         isNewInput = false
         preText.text = ""
         resultText.text = ""
-    } // End clearAll fun
-
-
-
-
-
-
-
-
-
-
+    }
 }
